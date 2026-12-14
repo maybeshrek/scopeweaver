@@ -99,8 +99,15 @@ if [ -x /app/tools/rdp/xfreerdp-ctl.sh ] || [ -f /app/tools/rdp/xfreerdp-ctl.sh 
 else
   bad "RDP helper missing"
 fi
-if [ -s /opt/ysoserial/ysoserial.jar ] && java -jar /opt/ysoserial/ysoserial.jar 2>&1 | grep -qi ysoserial; then
-  ok "ysoserial jar runs on the JRE"
+if [ -s /opt/ysoserial/ysoserial.jar ]; then
+  # ysoserial prints usage and exits 64 with no payload; with `set -o pipefail`
+  # a direct pipeline would be marked failed, so capture the output first.
+  yso_out=$(java -jar /opt/ysoserial/ysoserial.jar 2>&1 || true)
+  if grep -qi 'Usage' <<<"$yso_out" && grep -qi 'ysoserial' <<<"$yso_out"; then
+    ok "ysoserial jar runs on the JRE"
+  else
+    bad "ysoserial did not print usage (JRE/jar broken)"
+  fi
 else
   bad "ysoserial not runnable (missing jar or JRE)"
 fi
