@@ -197,6 +197,35 @@ func (d *DB) DeleteCustomTool(key string) error {
 	return err
 }
 
+// SeedCustomCommandTool inserts a custom (user-kind, system=false) command tool
+// ONCE — same insert-if-absent policy as SeedTool, so a later edit in the UI is
+// never resurrected or overwritten on restart. Unlike MCP tools (which always
+// resolve to permission.AskUser, third_party/norma/mcp/mcp.go), custom tools are
+// permission.Allowed(), which is why typed wrappers over the pentest CLI live
+// here instead of behind an MCP server: an unattended run must not stall on a
+// human approval prompt for every nmap/nxc/certipy call.
+//
+// Placeholders in command are shell-quoted by the runner (renderTemplate+
+// shellQuote), so a parameter cannot escape into the surrounding command.
+func (d *DB) SeedCustomCommandTool(key, desc string, schema json.RawMessage, agents []string, command string, timeoutMs int) error {
+	exec, err := json.Marshal(map[string]any{"command": command, "timeout_ms": timeoutMs})
+	if err != nil {
+		return err
+	}
+	agentsRaw, err := json.Marshal(agents)
+	if err != nil {
+		return err
+	}
+	if len(schema) == 0 {
+		schema = json.RawMessage(`{}`)
+	}
+	_, err = d.Exec(`
+INSERT INTO tools(key, system, description, schema, agents, enabled, kind, exec)
+VALUES ($1, false, $2, $3, $4, true, 'command', $5)
+ON CONFLICT (key) DO NOTHING`, key, desc, schema, agentsRaw, exec)
+	return err
+}
+
 // ListCustomTools returns only the user-defined (system=false) tools.
 func (d *DB) ListCustomTools() ([]*Tool, error) {
 	rows, err := d.Query(`SELECT ` + toolCols + ` FROM tools WHERE system=false ORDER BY key`)

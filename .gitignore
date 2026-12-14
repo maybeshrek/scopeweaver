@@ -64,3 +64,6 @@ Thumbs.db
 /scopeweaver.old
 /scopeweaver.failed
 /scopeweaver.upgrade.json
+
+# Local engagement artifacts (bind-mounted into /app/loot).
+/loot/

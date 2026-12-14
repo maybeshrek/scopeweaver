@@ -280,6 +280,13 @@ ON CONFLICT (name) DO NOTHING`,
 	if err := d.seedDefaultAssetInterceptRules(); err != nil {
 		return locale.Errorf("seed asset intercept rules: %w", err)
 	}
+	// Typed wrappers over the pentest CLI, bound to the pentest/worker agents.
+	if err := d.seedPentestToolkit(); err != nil {
+		return locale.Errorf("seed pentest toolkit: %w", err)
+	}
+	if err := d.seedPentestInterceptRules(); err != nil {
+		return locale.Errorf("seed pentest intercept rules: %w", err)
+	}
 	return nil
 }
 
@@ -321,6 +328,58 @@ ON CONFLICT DO NOTHING`, r.kind, r.pattern, r.note); err != nil {
 // that MCP is enabled/configured.
 var builtinSkillVisibility = map[string][]string{
 	"api-recon": {"auto", "pentest", "worker"},
+
+	// --- Active Directory / ADCS / Kerberos / relay -------------------------
+	"offensive-active-directory":       {"pentest", "worker"},
+	"ad-acl-abuse":                     {"pentest", "worker"},
+	"ad-delegation-attack":             {"pentest", "worker"},
+	"adcs-certipy-attack":              {"pentest", "worker"},
+	"kerberos-pentesting":              {"pentest", "worker"},
+	"kerberos-advanced-attack":         {"pentest", "worker"},
+	"ldap-pentesting":                  {"pentest", "worker"},
+	"ntlm-relay-attack":                {"pentest", "worker"},
+	"smb-pentesting":                   {"pentest", "worker"},
+	"winrm-pentesting":                 {"pentest", "worker"},
+	"rdp-pentesting":                   {"pentest", "worker"},
+	"windows-dpapi-credential-manager": {"pentest", "worker"},
+
+	// --- Hosts, pivoting, privilege escalation ------------------------------
+	"internal-recon":                  {"pentest", "worker"},
+	"lateral-movement":                {"pentest", "worker"},
+	"credential-key-sweep":            {"pentest", "worker"},
+	"post-exploit-linux":              {"pentest", "worker"},
+	"post-exploit-windows":            {"pentest", "worker"},
+	"linux-privesc-cve-2025-cookbook": {"pentest", "worker"},
+	"backup-share-credential-hunt":    {"pentest", "worker"},
+
+	// --- Network services ---------------------------------------------------
+	"ssh-pentesting":       {"pentest", "worker"},
+	"ftp-pentesting":       {"pentest", "worker"},
+	"smtp-pentesting":      {"pentest", "worker"},
+	"imap-pop3-pentesting": {"pentest", "worker"},
+	"snmp-pentesting":      {"pentest", "worker"},
+
+	// --- Databases ----------------------------------------------------------
+	"mssql-pentesting":      {"pentest", "worker"},
+	"mssql-ad-attack-chain": {"pentest", "worker"},
+	"mysql-pentesting":      {"pentest", "worker"},
+	"postgresql-pentesting": {"pentest", "worker"},
+	"oracle-pentesting":     {"pentest", "worker"},
+	"redis-pentesting":      {"pentest", "worker"},
+
+	// --- Internal app infrastructure ---------------------------------------
+	"monitoring-stack-rce": {"pentest", "worker"},
+	"jenkins-cicd-attack":  {"pentest", "worker"},
+
+	// --- Cracking, storage services, container control planes ----------------
+	"hash-cracking":         {"pentest", "worker"},
+	"storage-share-enum":    {"pentest", "worker"},
+	"container-api-attack":  {"pentest", "worker"},
+	"tool-delivery":         {"pentest", "worker"},
+	"persist-maintain":      {"pentest", "worker"},
+
+	// --- Engagement discipline ---------------------------------------------
+	"pentest-definition-of-done": {"auto", "pentest", "worker"},
 }
 
 // seedBuiltinSkillVisibility binds the shipped built-in skills to their default

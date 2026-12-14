@@ -1,0 +1,25 @@
+# Internal-pentest overlay.
+#
+# `docker compose` loads this file automatically on top of docker-compose.yml,
+# so `docker compose up -d --build` is all you need.
+#
+# What it changes and why:
+#   dns        AD/Kerberos/LDAP only resolve correctly against the domain
+#              controller. Set AD_DNS=<DC_IP> in .env for AD engagements.
+#   cap_add    NET_RAW    nmap -sS/-sU, masscan, arp-scan, Responder,
+#                         mitm6, ntlmrelayx (raw sockets / spoofing)
+#              NET_ADMIN  arp-scan, promiscuous tcpdump
+#              SYS_TIME   Kerberos dies above ~5 min skew; lets the agent
+#                         sync the container clock to the DC
+#   volumes    ./loot is a bind mount, so loot, hashes, tickets and dumps
+#              survive container rebuilds instead of dying with the container.
+services:
+  scopeweaver:
+    dns:
+      - ${AD_DNS:-1.1.1.1}
+    cap_add:
+      - NET_RAW
+      - NET_ADMIN
+      - SYS_TIME
+    volumes:
+      - ./loot:/app/loot

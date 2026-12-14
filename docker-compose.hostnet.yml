@@ -1,0 +1,25 @@
+# Host-network overlay for L2/L3 attacks that a bridge network cannot see.
+#
+# Responder, mitm6, ntlmrelayx and NBT-NS/LLMNR poisoning need the container on
+# the real segment: on a bridge network the broadcasts never arrive, so the
+# attack silently produces nothing while the agent reports "no hashes captured".
+#
+# Usage (Linux/WSL host only - Docker Desktop on Windows cannot do host mode):
+#   docker compose -f docker-compose.yml -f docker-compose.override.yml \
+#                  -f docker-compose.hostnet.yml up -d
+#
+# The `!reset` keys require Compose >= 2.24 (yours is Docker 29, fine).
+services:
+  postgres:
+    # In host mode there is no compose DNS, so the app reaches PG over loopback.
+    ports:
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5432}:5432"
+
+  scopeweaver:
+    network_mode: host
+    # Ports, extra_hosts and dns are meaningless in host mode and would fail.
+    ports: !reset []
+    extra_hosts: !reset []
+    dns: !reset []
+    environment:
+      SCOPEWEAVER_PG_DSN: postgres://${POSTGRES_USER:-artex}:${POSTGRES_PASSWORD}@127.0.0.1:${POSTGRES_HOST_PORT:-5432}/${POSTGRES_DB:-artex}?sslmode=disable
