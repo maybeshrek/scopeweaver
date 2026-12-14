@@ -29,7 +29,7 @@ for b in nxc impacket-GetUserSPNs impacket-GetNPUsers impacket-secretsdump \
          lsassy pypykatz donpapi ldeep dnsrecon droopescan sshuttle kcat adidnsdump gpp-decrypt \
          gettgtpkinit getnthash dnstool keepass4brute keepassxc-cli nopac \
          ysoserial java jdwp-shellifier kubectl linpeas linux-exploit-suggester \
-         smtp-user-enum; do
+         smtp-user-enum xfreerdp Xvfb xdotool scrot; do
   if command -v "$b" >/dev/null 2>&1; then ok "$b"; else bad "$b MISSING"; fi
 done
 
@@ -85,9 +85,19 @@ if id -u >/dev/null 2>&1 && [ "$(id -u)" = "0" ]; then ok "running as root"; els
 # (responder -> aioquic, enum4linux-ng -> yaml, windapsearch -> ldap,
 # odat -> openpyxl/passlib). --help is enough to trigger every module import.
 if command -v python3 >/dev/null && python3 -c 'import grpc, google.protobuf, sliver' >/dev/null 2>&1; then
-  ok "sliver-py MCP dependencies import (grpc, protobuf, sliver)"
+  ok "C2 MCP Sliver backend deps import (grpc, protobuf, sliver)"
 else
-  bad "sliver-py import failed (Sliver C2 MCP server will not start)"
+  bad "sliver-py import failed (C2 MCP sliver backend will not start)"
+fi
+if [ -f /app/tools/c2-mcp/server.py ]; then
+  ok "generic C2 MCP bridge present (/app/tools/c2-mcp/server.py)"
+else
+  bad "generic C2 MCP bridge missing"
+fi
+if [ -x /app/tools/rdp/xfreerdp-ctl.sh ] || [ -f /app/tools/rdp/xfreerdp-ctl.sh ]; then
+  ok "headless RDP helper present (/app/tools/rdp/xfreerdp-ctl.sh)"
+else
+  bad "RDP helper missing"
 fi
 if [ -s /opt/ysoserial/ysoserial.jar ] && java -jar /opt/ysoserial/ysoserial.jar 2>&1 | grep -qi ysoserial; then
   ok "ysoserial jar runs on the JRE"

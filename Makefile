@@ -1,7 +1,7 @@
 # Convenience targets for local development. CI invokes the underlying commands
 # directly; see .github/workflows/ci.yml and CONTRIBUTING.md.
 
-.PHONY: test-db skills wordlists
+.PHONY: test-db skills wordlists tools-win
 
 # Copy the external pentest skill library into ./skills (bind-mounted into the
 # image) and rewrite the frontmatter descriptions so the loader's 8000-char
@@ -22,3 +22,8 @@ test-db:
 # Wordlists are not baked into the image; run this once per host.
 wordlists:
 	./scripts/fetch-wordlists.sh
+
+# Fetch Windows PE/PowerShell tooling into ./loot/tools-win (git-ignored, outside
+# the image). See docs/WINDOWS-TOOLS.md for AV notes.
+tools-win:
+	./scripts/fetch-tools-win.sh

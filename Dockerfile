@@ -64,6 +64,7 @@ RUN if [ "$PENTEST_TOOLCHAIN" = "1" ]; then \
         smbmap redis-server kcat \
         ntpsec-ntpdate net-tools \
         openjdk-17-jre-headless perl keepassxc \
+        freerdp2-x11 xvfb xauth xdotool scrot \
       ; do apt-get install -y --no-install-recommends "$p" || echo "WARN: apt package $p not installed"; done; \
       rm -rf /var/lib/apt/lists/*; \
     fi
@@ -243,7 +244,7 @@ RUN chmod +x /app/scopeweaver /app/start.sh
 COPY skills/ /app/skills/
 COPY tools/ /app/tools/
 COPY scripts/verify-toolkit.sh /app/verify-toolkit.sh
-RUN chmod +x /app/verify-toolkit.sh
+RUN chmod +x /app/verify-toolkit.sh /app/tools/rdp/xfreerdp-ctl.sh /app/tools/c2-mcp/server.py /app/tools/c2-mcp/example_c2_backend.py
 COPY LICENSE /app/LICENSE
 COPY THIRD_PARTY_NOTICES.txt /app/THIRD_PARTY_NOTICES.txt
 VOLUME ["/app/data"]
