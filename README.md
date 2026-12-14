@@ -14,6 +14,42 @@ English · [한국어](README.ko.md) · [简体中文](README.zh-Hans.md) · [�
 
 ---
 
+## What this fork adds: internal-network engagements
+
+This repository is **[ScopeWeaver](https://github.com/cskwork/scopeweaver)** (upstream `a4815b6`) with an
+additive **internal-pentest layer**. Upstream ships a web-oriented agent with three skills and a
+`nmap/curl/dig/whois/nc` toolset, so every AD, ADCS, relay, service or database step died with
+`command not found`. This fork closes that gap — without touching the orchestration, asset graph,
+findings, proxy or UI code.
+
+| Layer | Added |
+|---|---|
+| **Image** (`Dockerfile`, `ARG PENTEST_TOOLCHAIN=1`) | AD/ADCS/Kerberos (`nxc`, `impacket-*`, `certipy`, `kerbrute`, `bloodhound-ce-python`, `bloodyAD`, `ldeep`, `evil-winrm`, `coercer`, `mitm6`, `responder`), services (`snmpwalk`, `onesixtyone`, `ipmitool`, `iscsiadm`, `rsync`, `smbmap`, `redis-server`, `kcat`, `swaks`, `ssh-audit`), databases (`tsql`, `mysql`, `psql`, `redis-cli`, `odat`), cracking (`hashcat`, `john`, `medusa`), credentials (`lsassy`, `pypykatz`, `donpapi`, `gpp-decrypt`, `adidnsdump`), pivoting (`chisel`, `ligolo-proxy/agent`, `sshuttle`, `socat`, `proxychains4`), web (`sqlmap`, `ffuf`, `gobuster`, `nuclei`, `wpscan`, `droopescan`) |
+| **Skills** (`./skills`, 38) | AD/ADCS/Kerberos/relay/service/database methodology, plus three written for this fork: `hash-cracking`, `storage-share-enum`, `container-api-attack`. Descriptions are trimmed by `scripts/sync-skills.py` so the loader's 8 000-char listing budget holds |
+| **Typed tools** (`db/pentest_tools.go`, 22) | `ad_*`, `adcs_*`, `smb_*`, `ldap_query`, `mssql_query`, `redis_probe`, `ssh_audit`, `vnc_capture`, `nuclei_scan`, `snmp_*`, `ipmi_probe`, `nfs_enum`, `rsync_list` — custom tools with `permission.Allowed()` (no human prompt, unlike MCP tools, which always `AskUser`) |
+| **Compose** | `docker-compose.override.yml` (AD resolver via `AD_DNS`, `NET_RAW/NET_ADMIN/SYS_TIME`, `./loot` bind mount), `docker-compose.hostnet.yml` (host-networking overlay for Responder/mitm6/relay) |
+| **Verification** | `scripts/verify-toolkit.sh` — 147 checks: binaries present, every wrapper flag still in the installed CLI's `--help`, import-level smoke test, raw sockets, loot mount |
+| **Docs** | [`docs/INTERNAL-PENTEST.md`](docs/INTERNAL-PENTEST.md) — setup, tool inventory, coverage matrix (scenario → tool → skill → status), known gaps, how to re-audit |
+
+Quick start (see the doc for details):
+
+```bash
+cp .env.example .env      # POSTGRES_PASSWORD, LLM key, AD_DNS=<DC_IP>
+make skills               # copy + trim skill library into ./skills
+mkdir -p loot data
+docker compose up -d --build
+docker compose exec scopeweaver bash /app/verify-toolkit.sh
+```
+
+Coverage boundaries are documented, not hidden: Metasploit, C2 implants, Windows PE tooling
+(mimikatz/Rubeus/SharpHound, mounted from `./loot/tools-win`) and wordlists
+(`make wordlists` → `./loot/wordlists`) are deliberately out of the image; the coverage matrix in
+`docs/INTERNAL-PENTEST.md` lists every scenario with its status (`full` / `bash` / `partial` / `gap`).
+
+Upstream project: **https://github.com/cskwork/scopeweaver** — license stays AGPL-3.0.
+
+---
+
 ## Language
 
 English is the default. Select English, Korean, Simplified Chinese (`zh-Hans`), Traditional Chinese
