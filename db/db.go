@@ -287,6 +287,10 @@ ON CONFLICT (name) DO NOTHING`,
 	if err := d.seedPentestInterceptRules(); err != nil {
 		return locale.Errorf("seed pentest intercept rules: %w", err)
 	}
+	// Sliver C2 MCP bridge (disabled row + off-by-default intercept rule).
+	if err := d.seedPentestC2MCP(); err != nil {
+		return locale.Errorf("seed pentest C2 MCP: %w", err)
+	}
 	return nil
 }
 
@@ -372,11 +376,11 @@ var builtinSkillVisibility = map[string][]string{
 	"jenkins-cicd-attack":  {"pentest", "worker"},
 
 	// --- Cracking, storage services, container control planes ----------------
-	"hash-cracking":         {"pentest", "worker"},
-	"storage-share-enum":    {"pentest", "worker"},
-	"container-api-attack":  {"pentest", "worker"},
-	"tool-delivery":         {"pentest", "worker"},
-	"persist-maintain":      {"pentest", "worker"},
+	"hash-cracking":        {"pentest", "worker"},
+	"storage-share-enum":   {"pentest", "worker"},
+	"container-api-attack": {"pentest", "worker"},
+	"tool-delivery":        {"pentest", "worker"},
+	"persist-maintain":     {"pentest", "worker"},
 
 	// --- Engagement discipline ---------------------------------------------
 	"pentest-definition-of-done": {"auto", "pentest", "worker"},

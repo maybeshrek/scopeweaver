@@ -63,6 +63,7 @@ RUN if [ "$PENTEST_TOOLCHAIN" = "1" ]; then \
         hashcat john crunch cewl medusa ncrack patator \
         smbmap redis-server kcat \
         ntpsec-ntpdate net-tools \
+        openjdk-17-jre-headless perl keepassxc \
       ; do apt-get install -y --no-install-recommends "$p" || echo "WARN: apt package $p not installed"; done; \
       rm -rf /var/lib/apt/lists/*; \
     fi
@@ -93,7 +94,7 @@ RUN if [ "$PENTEST_TOOLCHAIN" = "1" ]; then \
         vncdotool mitm6 coercer wafw00f ssh-audit bloodhound-ce \
         aioquic pyyaml openpyxl passlib python-ldap \
         lsassy pypykatz donpapi ldeep dnsrecon droopescan adidnsdump gpp-decrypt \
-        sshuttle pymongo python-memcached \
+        sshuttle pymongo python-memcached scapy tqdm \
         git+https://github.com/Pennyw0rth/NetExec \
       ; do pip install --no-cache-dir "$p" || echo "WARN: pip package $p failed"; done; \
       pip install --no-cache-dir -U donpapi dploot || echo "WARN: donpapi/dploot pair failed"; \
@@ -102,6 +103,10 @@ RUN if [ "$PENTEST_TOOLCHAIN" = "1" ]; then \
         || echo "WARN: crypto stack upgrade failed"; \
       pip install --no-cache-dir --no-deps --force-reinstall certipy-ad \
         || echo "WARN: certipy reinstall failed"; \
+      pip install --no-cache-dir 'grpcio>=1.60' protobuf \
+        || echo "WARN: grpcio/protobuf failed"; \
+      pip install --no-cache-dir --no-deps sliver-py \
+        || echo "WARN: sliver-py failed (Sliver C2 MCP server will not import)"; \
       for s in GetUserSPNs GetNPUsers secretsdump mssqlclient psexec wmiexec \
                smbexec smbclient ntlmrelayx samrdump rpcdump GetADUsers \
                findDelegation addcomputer ticketer goldenPac ; do \
@@ -158,7 +163,59 @@ RUN if [ "$PENTEST_TOOLCHAIN" = "1" ]; then \
       clone https://github.com/quentinhardy/odat /opt/odat \
         && printf '#!/bin/sh\nexec python3 /opt/odat/odat.py "$@"\n' > /usr/local/bin/odat \
         && chmod +x /usr/local/bin/odat; \
+      clone https://github.com/dirkjanm/PKINITtools /opt/PKINITtools \
+        && for s in gettgtpkinit getnthash gets4uticket; do \
+             if [ -f "/opt/PKINITtools/$s.py" ]; then \
+               printf '#!/bin/sh\nexec python3 /opt/PKINITtools/%s.py "$@"\n' "$s" > "/usr/local/bin/$s"; \
+               chmod +x "/usr/local/bin/$s"; \
+             fi; \
+           done; \
+      clone https://github.com/dirkjanm/krbrelayx /opt/krbrelayx \
+        && printf '#!/bin/sh\nexec python3 /opt/krbrelayx/dnstool.py "$@"\n' > /usr/local/bin/dnstool \
+        && chmod +x /usr/local/bin/dnstool; \
+      clone https://github.com/r3nt0n/keepass4brute /opt/keepass4brute \
+        && printf '#!/bin/sh\nexec bash /opt/keepass4brute/keepass4brute.sh "$@"\n' > /usr/local/bin/keepass4brute \
+        && chmod +x /usr/local/bin/keepass4brute; \
+      clone https://github.com/IOActive/jdwp-shellifier /opt/jdwp-shellifier \
+        && printf '#!/bin/sh\nexec python3 /opt/jdwp-shellifier/jdwp-shellifier.py "$@"\n' > /usr/local/bin/jdwp-shellifier \
+        && chmod +x /usr/local/bin/jdwp-shellifier; \
+      clone https://github.com/Ridter/noPac /opt/noPac \
+        && printf '#!/bin/sh\nexec python3 /opt/noPac/noPac.py "$@"\n' > /usr/local/bin/nopac \
+        && chmod +x /usr/local/bin/nopac; \
       chmod +x /opt/*/*.py 2>/dev/null; \
+    fi
+
+# Standalone binaries not packaged in Debian: ysoserial (needs the JRE above),
+# kubectl, PEASS (linpeas/winPEAS) + linux-exploit-suggester, smtp-user-enum.
+RUN if [ "$PENTEST_TOOLCHAIN" = "1" ]; then \
+      arch=$(dpkg --print-architecture); \
+      mkdir -p /opt/ysoserial /opt/peass; \
+      curl -fsSL -o /opt/ysoserial/ysoserial.jar \
+        https://github.com/frohoff/ysoserial/releases/download/v0.0.6/ysoserial-all.jar \
+        && printf '#!/bin/sh\nexec java -jar /opt/ysoserial/ysoserial.jar "$@"\n' > /usr/local/bin/ysoserial \
+        && chmod +x /usr/local/bin/ysoserial || echo "WARN: ysoserial download failed"; \
+      kver=$(curl -fsSL https://dl.k8s.io/release/stable.txt 2>/dev/null || true); \
+      if [ -n "$kver" ]; then \
+        curl -fsSL -o /usr/local/bin/kubectl "https://dl.k8s.io/release/${kver}/bin/linux/${arch}/kubectl" \
+          && chmod +x /usr/local/bin/kubectl || echo "WARN: kubectl download failed"; \
+      else echo "WARN: could not resolve kubectl version"; fi; \
+      curl -fsSL -o /opt/peass/linpeas.sh \
+        https://github.com/peass-ng/PEASS-ng/releases/latest/download/linpeas.sh \
+        && chmod +x /opt/peass/linpeas.sh \
+        && ln -sf /opt/peass/linpeas.sh /usr/local/bin/linpeas \
+        || echo "WARN: linpeas download failed"; \
+      curl -fsSL -o /opt/peass/winPEASx64.exe \
+        https://github.com/peass-ng/PEASS-ng/releases/latest/download/winPEASx64.exe \
+        && chmod +x /opt/peass/winPEASx64.exe \
+        || echo "WARN: winPEASx64 download failed"; \
+      curl -fsSL -o /usr/local/bin/linux-exploit-suggester \
+        https://raw.githubusercontent.com/mzet-/linux-exploit-suggester/master/linux-exploit-suggester.sh \
+        && chmod +x /usr/local/bin/linux-exploit-suggester \
+        || echo "WARN: linux-exploit-suggester download failed"; \
+      curl -fsSL -o /usr/local/bin/smtp-user-enum \
+        https://raw.githubusercontent.com/pentestmonkey/smtp-user-enum/master/smtp-user-enum.pl \
+        && chmod +x /usr/local/bin/smtp-user-enum \
+        || echo "WARN: smtp-user-enum download failed"; \
     fi
 
 # Smoke-check that the critical binaries actually landed. It warns instead of
@@ -170,7 +227,10 @@ RUN if [ "$PENTEST_TOOLCHAIN" = "1" ]; then \
                ldapsearch smbclient kinit redis-cli psql mysql tsql socat \
                snmpwalk onesixtyone ipmitool iscsiadm rsync hashcat john \
                ligolo-proxy ligolo-agent smbmap wpscan lsassy pypykatz donpapi ldeep \
-               adidnsdump gpp-decrypt kcat; do \
+               adidnsdump gpp-decrypt kcat \
+               gettgtpkinit getnthash dnstool keepass4brute keepassxc-cli \
+               nopac ysoserial java jdwp-shellifier kubectl linpeas \
+               linux-exploit-suggester smtp-user-enum; do \
         command -v "$b" >/dev/null || echo "WARN: missing $b"; \
       done; \
     fi
@@ -181,6 +241,7 @@ COPY --from=backend /scopeweaver /app/scopeweaver
 COPY start.sh /app/start.sh
 RUN chmod +x /app/scopeweaver /app/start.sh
 COPY skills/ /app/skills/
+COPY tools/ /app/tools/
 COPY scripts/verify-toolkit.sh /app/verify-toolkit.sh
 RUN chmod +x /app/verify-toolkit.sh
 COPY LICENSE /app/LICENSE

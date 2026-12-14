@@ -26,7 +26,10 @@ for b in nxc impacket-GetUserSPNs impacket-GetNPUsers impacket-secretsdump \
          snmpwalk snmpget onesixtyone ipmitool iscsiadm rsync fping nbtscan \
          tftp hashcat john crunch cewl medusa ncrack patator smbmap \
          redis-server ligolo-proxy ligolo-agent wpscan \
-         lsassy pypykatz donpapi ldeep dnsrecon droopescan sshuttle kcat adidnsdump gpp-decrypt; do
+         lsassy pypykatz donpapi ldeep dnsrecon droopescan sshuttle kcat adidnsdump gpp-decrypt \
+         gettgtpkinit getnthash dnstool keepass4brute keepassxc-cli nopac \
+         ysoserial java jdwp-shellifier kubectl linpeas linux-exploit-suggester \
+         smtp-user-enum; do
   if command -v "$b" >/dev/null 2>&1; then ok "$b"; else bad "$b MISSING"; fi
 done
 
@@ -81,6 +84,17 @@ if id -u >/dev/null 2>&1 && [ "$(id -u)" = "0" ]; then ok "running as root"; els
 # A cloned script can "exist" and still die on a missing python module
 # (responder -> aioquic, enum4linux-ng -> yaml, windapsearch -> ldap,
 # odat -> openpyxl/passlib). --help is enough to trigger every module import.
+if command -v python3 >/dev/null && python3 -c 'import grpc, google.protobuf, sliver' >/dev/null 2>&1; then
+  ok "sliver-py MCP dependencies import (grpc, protobuf, sliver)"
+else
+  bad "sliver-py import failed (Sliver C2 MCP server will not start)"
+fi
+if [ -s /opt/ysoserial/ysoserial.jar ] && java -jar /opt/ysoserial/ysoserial.jar 2>&1 | grep -qi ysoserial; then
+  ok "ysoserial jar runs on the JRE"
+else
+  bad "ysoserial not runnable (missing jar or JRE)"
+fi
+
 printf '\n[7] runs without import errors\n'
 for c in nxc impacket-GetUserSPNs impacket-secretsdump certipy kerbrute nuclei \
          chisel ffuf gobuster evil-winrm responder enum4linux-ng windapsearch \
