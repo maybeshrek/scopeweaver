@@ -43,8 +43,7 @@ download() { # url dest
     echo "  [=] $(basename "$dest")"
     return 0
   fi
-  if curl -fsSL --retry 3 --connect-timeout 15 -o "$dest.part" "$url"; then
-    mv "$dest.part" "$dest"
+  if curl -fsSL --retry 3 --connect-timeout 15 -o "$dest.part" "$url" && mv -f "$dest.part" "$dest"; then
     echo "  [+] $(basename "$dest")"
   else
     rm -f "$dest.part"
