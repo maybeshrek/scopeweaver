@@ -22,10 +22,19 @@ additive **internal-pentest layer**. Upstream ships a web-oriented agent with th
 `command not found`. This fork closes that gap — without touching the orchestration, asset graph,
 findings, proxy or UI code.
 
+**Changes at a glance** (commits `e6b2569` + `b0dbd89` on top of `a4815b6`):
+
+- **Docker image** — pentest toolchain behind `ARG PENTEST_TOOLCHAIN=1` (AD/ADCS/Kerberos, relay, services, DBs, cracking, pivoting, web).
+- **Skills** — 38 added (41 in `./skills`), with descriptions trimmed to fit the 8 000-char loader budget by `scripts/sync-skills.py`.
+- **Typed tools** — 22 auto-allowed wrappers in `db/pentest_tools.go`; skill visibility + intercept-rule seeds in `db/db.go`.
+- **Compose** — default overlay (AD DNS, `NET_RAW`/`NET_ADMIN`/`SYS_TIME`, `./loot` mount) and host-network overlay for Responder/mitm6/relay.
+- **Verification & docs** — `scripts/verify-toolkit.sh`, `docs/INTERNAL-PENTEST.md`, `scripts/fetch-wordlists.sh`.
+- **Untouched** — orchestration, asset graph, findings, proxy and UI code.
+
 | Layer | Added |
 |---|---|
 | **Image** (`Dockerfile`, `ARG PENTEST_TOOLCHAIN=1`) | AD/ADCS/Kerberos (`nxc`, `impacket-*`, `certipy`, `kerbrute`, `bloodhound-ce-python`, `bloodyAD`, `ldeep`, `evil-winrm`, `coercer`, `mitm6`, `responder`), services (`snmpwalk`, `onesixtyone`, `ipmitool`, `iscsiadm`, `rsync`, `smbmap`, `redis-server`, `kcat`, `swaks`, `ssh-audit`), databases (`tsql`, `mysql`, `psql`, `redis-cli`, `odat`), cracking (`hashcat`, `john`, `medusa`), credentials (`lsassy`, `pypykatz`, `donpapi`, `gpp-decrypt`, `adidnsdump`), pivoting (`chisel`, `ligolo-proxy/agent`, `sshuttle`, `socat`, `proxychains4`), web (`sqlmap`, `ffuf`, `gobuster`, `nuclei`, `wpscan`, `droopescan`) |
-| **Skills** (`./skills`, 38) | AD/ADCS/Kerberos/relay/service/database methodology, plus three written for this fork: `hash-cracking`, `storage-share-enum`, `container-api-attack`. Descriptions are trimmed by `scripts/sync-skills.py` so the loader's 8 000-char listing budget holds |
+| **Skills** (`./skills`, 38 added / 41 total) | AD/ADCS/Kerberos/relay/service/database methodology, plus three written for this fork: `hash-cracking`, `storage-share-enum`, `container-api-attack`. Descriptions are trimmed by `scripts/sync-skills.py` so the loader's 8 000-char listing budget holds |
 | **Typed tools** (`db/pentest_tools.go`, 22) | `ad_*`, `adcs_*`, `smb_*`, `ldap_query`, `mssql_query`, `redis_probe`, `ssh_audit`, `vnc_capture`, `nuclei_scan`, `snmp_*`, `ipmi_probe`, `nfs_enum`, `rsync_list` — custom tools with `permission.Allowed()` (no human prompt, unlike MCP tools, which always `AskUser`) |
 | **Compose** | `docker-compose.override.yml` (AD resolver via `AD_DNS`, `NET_RAW/NET_ADMIN/SYS_TIME`, `./loot` bind mount), `docker-compose.hostnet.yml` (host-networking overlay for Responder/mitm6/relay) |
 | **Verification** | `scripts/verify-toolkit.sh` — 147 checks: binaries present, every wrapper flag still in the installed CLI's `--help`, import-level smoke test, raw sockets, loot mount |
