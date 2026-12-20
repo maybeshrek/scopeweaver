@@ -9,6 +9,9 @@ import (
 // Hashes identify exact upstream stock templates without storing or rewriting
 // arbitrary historical/user templates. Any edited byte prevents this match.
 var legacyPromptDefaults = map[string]string{
+	"c2c3d0638e9f90eb9948074c2262dc9af907b038d37b68e6940eacd177c16a70": plannerDefaultTmpl, // prior stock planner (before the exploitation-phase gate)
+	"29a3935436ab5f8ea7cd8a68581442e28191ab1d977a1e3b6f103cb1a24ade51": workerDefaultTmpl, // prior stock worker (before the exploitation-phase gate)
+	"c6b651d9f8bafe6f7a900b5bdd71f0a0a8be50f26b15a11e29bb3cecd4b6aeef": pentestDefaultTmpl, // prior stock pentest (before the exploitation-phase gate)
 	"0afba34ad25d8dfe87bac7596dcaeb59040049ce5c412bd62c04f5881ad5dcce": plannerWrapUpDefault,
 	"12bb69ee0886c4fb9beb936d882021a91104860f1da69a5e3eda3d9e345cd399": mainAgentDefaultTmpl,
 	"14e163f4a44da9fee20a214048a607adc3659b2025275569eb512532ca8c15d5": plannerDefaultTmpl,

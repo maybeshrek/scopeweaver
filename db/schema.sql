@@ -786,7 +786,7 @@ CREATE TABLE IF NOT EXISTS agents (
     llm_profile_id    BIGINT REFERENCES llm_profiles(id) ON DELETE SET NULL,
     current_prompt_id BIGINT,
     max_turns         INTEGER NOT NULL DEFAULT 0,
-    run_seconds       INTEGER NOT NULL DEFAULT 1200,
+    run_seconds       INTEGER NOT NULL DEFAULT 0,
     web_search        BOOLEAN NOT NULL DEFAULT false,
     interactive_shell BOOLEAN NOT NULL DEFAULT false,
     wrapup_prompt     TEXT NOT NULL DEFAULT '',
@@ -806,8 +806,8 @@ ALTER TABLE agents ADD COLUMN IF NOT EXISTS trigger_merge_mode   TEXT    NOT NUL
 ALTER TABLE agents ADD COLUMN IF NOT EXISTS trigger_max_parallel INTEGER NOT NULL DEFAULT 5;
 -- Per-agent default LLM binding: present in CREATE from the first version; ALTER supports very old databases idempotently.
 ALTER TABLE agents ADD COLUMN IF NOT EXISTS llm_profile_id BIGINT REFERENCES llm_profiles(id) ON DELETE SET NULL;
--- Change the run_seconds default from 600 to 1200 only for future inserts; preserve existing rows.
-ALTER TABLE agents ALTER COLUMN run_seconds SET DEFAULT 1200;
+-- Per-run wall-clock budget ships unlimited (0 = no limit) for future inserts; existing rows are migrated once in Go seeding.
+ALTER TABLE agents ALTER COLUMN run_seconds SET DEFAULT 0;
 CREATE INDEX IF NOT EXISTS idx_agents_llm_profile ON agents(llm_profile_id) WHERE llm_profile_id IS NOT NULL;
 DROP TRIGGER IF EXISTS trg_agents_upd ON agents;
 CREATE TRIGGER trg_agents_upd BEFORE UPDATE ON agents
