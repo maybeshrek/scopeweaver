@@ -241,14 +241,20 @@ ON CONFLICT (agent_id, var_name) DO UPDATE SET
 	if _, err := d.Exec(`DELETE FROM agent_prompt_vars WHERE var_name IN ('EngagementTitle', 'CoverageGaps', 'Now')`); err != nil {
 		return locale.Errorf("cleanup renamed vars: %w", err)
 	}
-	// Unlimited run budget by default: release built-in agents still carrying the
-	// legacy per-run wall-clock cap (600/1200s) to 0 (no limit). Any other stored
-	// value was set deliberately by the operator and is preserved.
-	if v, _, _ := d.GetSetting("unlimited_run_default_v1"); v != "true" {
-		if _, err := d.Exec(`UPDATE agents SET run_seconds=0 WHERE builtin=true AND run_seconds IN (600,1200)`); err != nil {
+	// Unlimited run budget by default: release agents still carrying the legacy
+	// per-run wall-clock cap (600/1200s) to 0 (no limit), including the seeded
+	// fork agents (reporter/retester) that were created while the old schema
+	// default applied. Any other stored value was set deliberately and is kept.
+	// Also drop stored per-task wall-clock caps from unfinished tasks so a run is
+	// never cut off mid-exploitation by the deadline it inherited from creation.
+	if v, _, _ := d.GetSetting("unlimited_run_default_v2"); v != "true" {
+		if _, err := d.Exec(`UPDATE agents SET run_seconds=0 WHERE (builtin=true OR key IN ('reporter','retester')) AND run_seconds IN (600,1200)`); err != nil {
 			return locale.Errorf("seed unlimited run default: %w", err)
 		}
-		_ = d.SetSetting("unlimited_run_default_v1", "true")
+		if _, err := d.Exec(`UPDATE tasks SET timeout_seconds=0, deadline_at=NULL, first_run_at=NULL WHERE timeout_seconds<>0 AND status NOT IN ('done','failed','timeout')`); err != nil {
+			return locale.Errorf("seed unlimited run default: %w", err)
+		}
+		_ = d.SetSetting("unlimited_run_default_v2", "true")
 	}
 	// Default-on interactive_shell for the runtime agents (planner/worker/mainagent/auto)
 	// ONCE — respects a later user toggle-off (guarded by a settings flag). goals(one-shot
