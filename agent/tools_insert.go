@@ -661,6 +661,9 @@ func (t *ToolSet) WorkerTools() []actool.CoreTool {
 		t.searchAllWorkerTraces(), t.getWorkerTrace(),
 		// node_detail fetches full details once the worker knows an intent/node ID.
 		t.nodeDetail(),
+		// Secrets vault: encrypted, task-scoped credentials; {{secret}} is substituted
+		// server-side by use_secret so plaintext never enters context.
+		t.StoreSecretTool(), t.ListSecretsTool(), t.UseSecretTool(),
 		// Keep list_facts/list_companies/list_worker_traces with planner/main: workers
 		// execute and record one intent, while broader context review belongs to planning.
 	}
@@ -684,6 +687,7 @@ func (t *ToolSet) MainAgentTools() []actool.CoreTool {
 		t.addTaskScope(),
 		// list_untested_assets supports type-filtered, paginated inspection for additional testing decisions.
 		t.listUntestedAssets(),
+		t.StoreSecretTool(), t.ListSecretsTool(), t.UseSecretTool(),
 	}
 }
 

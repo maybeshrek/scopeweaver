@@ -2028,5 +2028,14 @@
   "unknown OpenCode SDK event type": "Tipo de evento de OpenCode SDK desconocido",
   "unsupported OpenCode SDK bridge protocol, runtime version or capture-only capabilities": "El protocolo del puente de OpenCode SDK, la versión del entorno de ejecución o las funciones de solo captura no son compatibles",
   "unsupported OpenCode SDK content block": "El bloque de contenido de OpenCode SDK no es compatible",
-  "Retained for audit: output from the listed intents is withdrawn by the user; do not rely on that output or summaries containing it in further planning.": "Salida conservada para auditoría: el usuario ha retirado la salida de las intenciones indicadas; no se base en esa salida ni en resúmenes que la contengan para planificar en adelante."
+  "Retained for audit: output from the listed intents is withdrawn by the user; do not rely on that output or summaries containing it in further planning.": "Salida conservada para auditoría: el usuario ha retirado la salida de las intenciones indicadas; no se base en esa salida ni en resúmenes que la contengan para planificar en adelante.",
+  "secret vault key is not configured; set one in system settings or SCOPEWEAVER_SECRET_KEY": "la clave de la bóveda de secretos no está configurada; configúrela en los ajustes del sistema o en SCOPEWEAVER_SECRET_KEY",
+  "secret not found": "secreto no encontrado",
+  "secret value is required": "el valor del secreto es obligatorio",
+  "invalid secret kind": "tipo de secreto no válido",
+  "secret key is empty": "la clave del secreto está vacía",
+  "secret key must be 32 bytes encoded as base64 or 64 hex characters": "la clave del secreto debe tener 32 bytes codificados en base64 o 64 caracteres hexadecimales",
+  "secret payload is corrupted": "los datos del secreto están corruptos",
+  "secret could not be decrypted with the current key": "no se pudo descifrar el secreto con la clave actual",
+  "merge requires two distinct finding ids": "la fusión requiere dos ID de hallazgo distintos"
 }

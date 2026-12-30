@@ -1337,6 +1337,10 @@ func (s *Server) fsUploadSkill(w http.ResponseWriter, r *http.Request) {
 	}
 	// Entries carry UTF-8-decoded names, including GBK archives, and exclude archiver junk.
 	entriesAll := skillZipEntries(zr)
+	if err := checkSkillZipBomb(entriesAll); err != nil {
+		writeError(w, http.StatusBadRequest, err)
+		return
+	}
 	if err := checkSkillZipMethods(entriesAll); err != nil {
 		writeError(w, 400, err)
 		return

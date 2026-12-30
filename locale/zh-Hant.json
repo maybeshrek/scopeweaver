@@ -2028,5 +2028,14 @@
   "unknown OpenCode SDK event type": "未知的 OpenCode SDK 事件類型",
   "unsupported OpenCode SDK bridge protocol, runtime version or capture-only capabilities": "不支援此 OpenCode SDK 橋接通訊協定、執行環境版本或僅擷取功能",
   "unsupported OpenCode SDK content block": "不支援的 OpenCode SDK 內容區塊",
-  "Retained for audit: output from the listed intents is withdrawn by the user; do not rely on that output or summaries containing it in further planning.": "為稽核保留的輸出：使用者已撤回所列意圖的輸出；後續規劃不得依賴這些輸出或包含這些輸出的摘要。"
+  "Retained for audit: output from the listed intents is withdrawn by the user; do not rely on that output or summaries containing it in further planning.": "為稽核保留的輸出：使用者已撤回所列意圖的輸出；後續規劃不得依賴這些輸出或包含這些輸出的摘要。",
+  "secret vault key is not configured; set one in system settings or SCOPEWEAVER_SECRET_KEY": "未設定密鑰庫密鑰；請在系統設定或 SCOPEWEAVER_SECRET_KEY 中設定",
+  "secret not found": "找不到密鑰",
+  "secret value is required": "需要密鑰值",
+  "invalid secret kind": "無效的密鑰類型",
+  "secret key is empty": "密鑰為空",
+  "secret key must be 32 bytes encoded as base64 or 64 hex characters": "密鑰必須為 32 位元組，使用 base64 或 64 位十六進位編碼",
+  "secret payload is corrupted": "密鑰資料已損壞",
+  "secret could not be decrypted with the current key": "無法使用目前密鑰解密密鑰",
+  "merge requires two distinct finding ids": "合併需要兩個不同的漏洞 ID"
 }

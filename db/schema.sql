@@ -1543,3 +1543,62 @@ ALTER TABLE chat_control_gates ADD COLUMN IF NOT EXISTS closed BOOLEAN NOT NULL 
 ALTER TABLE chat_control_inputs ADD COLUMN IF NOT EXISTS language TEXT NOT NULL DEFAULT 'en';
 ALTER TABLE chat_control_runs ADD COLUMN IF NOT EXISTS language TEXT NOT NULL DEFAULT 'en';
 ALTER TABLE chat_control_inputs ADD COLUMN IF NOT EXISTS source_kind TEXT NOT NULL DEFAULT 'user';
+
+-- =====================================================================
+-- Pentest fork: task-scoped secrets vault (AES-256-GCM, HMAC dedupe).
+-- Secrets never enter LLM context: tools receive only masked metadata and a
+-- secret_ref; use_secret substitutes {{secret}} server-side and returns a
+-- redacted receipt. Reveal is audited.
+-- =====================================================================
+CREATE TABLE IF NOT EXISTS task_secrets (
+    id           BIGSERIAL PRIMARY KEY,
+    task_id      BIGINT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+    kind         TEXT NOT NULL DEFAULT 'other',
+    label        TEXT NOT NULL DEFAULT '',
+    value_nonce  BYTEA NOT NULL,
+    value_cipher BYTEA NOT NULL,
+    fingerprint  TEXT NOT NULL,
+    mask         TEXT NOT NULL DEFAULT '****',
+    verified     BOOLEAN NOT NULL DEFAULT false,
+    use_count    BIGINT NOT NULL DEFAULT 0,
+    last_used_at TIMESTAMPTZ,
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (task_id, fingerprint)
+);
+CREATE INDEX IF NOT EXISTS idx_task_secrets_task ON task_secrets(task_id, id DESC);
+
+CREATE TABLE IF NOT EXISTS secret_audit (
+    id         BIGSERIAL PRIMARY KEY,
+    secret_id  BIGINT REFERENCES task_secrets(id) ON DELETE SET NULL,
+    task_id    BIGINT NOT NULL,
+    action     TEXT NOT NULL,
+    actor      TEXT NOT NULL DEFAULT '',
+    detail     TEXT NOT NULL DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_secret_audit_task ON secret_audit(task_id, id DESC);
+CREATE INDEX IF NOT EXISTS idx_secret_audit_secret ON secret_audit(secret_id, id DESC);
+
+-- =====================================================================
+-- Pentest fork: finding dedupe by root-cause signature + family instances.
+-- A duplicate root cause on the same task appends a finding_instances row
+-- instead of creating another finding (force_new=true overrides).
+-- =====================================================================
+ALTER TABLE findings ADD COLUMN IF NOT EXISTS root_cause   TEXT NOT NULL DEFAULT '';
+ALTER TABLE findings ADD COLUMN IF NOT EXISTS endpoint     TEXT NOT NULL DEFAULT '';
+ALTER TABLE findings ADD COLUMN IF NOT EXISTS param        TEXT NOT NULL DEFAULT '';
+ALTER TABLE findings ADD COLUMN IF NOT EXISTS root_cause_sig TEXT NOT NULL DEFAULT '';
+ALTER TABLE findings ADD COLUMN IF NOT EXISTS family_key   TEXT NOT NULL DEFAULT '';
+ALTER TABLE findings ADD COLUMN IF NOT EXISTS dup_of       BIGINT;
+CREATE INDEX IF NOT EXISTS idx_findings_root_sig ON findings(task_id, root_cause_sig) WHERE root_cause_sig <> '';
+
+CREATE TABLE IF NOT EXISTS finding_instances (
+    id         BIGSERIAL PRIMARY KEY,
+    finding_id BIGINT NOT NULL REFERENCES findings(id) ON DELETE CASCADE,
+    host       TEXT NOT NULL DEFAULT '',
+    endpoint   TEXT NOT NULL DEFAULT '',
+    param      TEXT NOT NULL DEFAULT '',
+    note       TEXT NOT NULL DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_finding_instances_finding ON finding_instances(finding_id, id DESC);

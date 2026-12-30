@@ -330,12 +330,28 @@ type RecordFindingInput struct {
 	TaskID, ExplorationID, IntentID                      int64
 	VulnClass, Name, Severity, Summary, Evidence, Worker string
 	AssetIDs                                             []int64
+	// Root-cause dedupe (pentest fork): optional structured signature fields.
+	RootCause string
+	Endpoint  string
+	Param     string
+	KindTag   string
+	Host      string
+	FamilyKey string
+	// ForceNew bypasses the duplicate check for this call.
+	ForceNew bool
 }
 
 type RecordedFinding struct {
 	FindingID int64           `json:"finding_id,string"`
 	NodeID    int64           `json:"finding_node_id,string"`
 	Traffic   *FindingTraffic `json:"traffic"`
+	// Dedupe details: Duplicate=true means an existing finding had the same
+	// root-cause signature and an instance was appended instead.
+	Duplicate      bool   `json:"duplicate,omitempty"`
+	DupOf          int64  `json:"dup_of,string,omitempty"`
+	InstanceID     int64  `json:"instance_id,string,omitempty"`
+	RootCauseSig   string `json:"root_cause_sig,omitempty"`
+	InstancesCount int    `json:"instances_count,omitempty"`
 }
 
 // The caller supplies the transaction context rather than using context.Background internally:
@@ -362,6 +378,39 @@ func RecordFindingTx(ctx context.Context, tx *sql.Tx, in RecordFindingInput, pre
 			return nil, locale.NewError("intent_id must belong to this task (related-task intents are read-only)")
 		}
 	}
+	// Root-cause dedupe: same task + same signature -> append an instance, no new finding.
+	sig := ""
+	if strings.TrimSpace(in.Endpoint) != "" || strings.TrimSpace(in.Param) != "" || strings.TrimSpace(in.KindTag) != "" || strings.TrimSpace(in.RootCause) != "" {
+		sig = RootCauseSignature(in.VulnClass, in.Endpoint, in.Param, in.KindTag)
+	}
+	if sig != "" && !in.ForceNew {
+		existingID, existingNode, derr := findDuplicateFindingTx(tx, in.TaskID, sig)
+		if derr != nil {
+			return nil, derr
+		}
+		if existingID > 0 {
+			host := in.Host
+			if host == "" {
+				host = hostOfEndpoint(in.Endpoint)
+			}
+			instID, ierr := appendFindingInstanceTx(tx, existingID, host, in.Endpoint, in.Param, in.Summary)
+			if ierr != nil {
+				return nil, ierr
+			}
+			var count int
+			_ = tx.QueryRow(`SELECT count(*) FROM finding_instances WHERE finding_id=$1`, existingID).Scan(&count)
+			return &RecordedFinding{
+				FindingID:      existingID,
+				NodeID:         existingNode,
+				Traffic:        &FindingTraffic{FindingID: existingID, Bindings: []FindingTrafficBinding{}},
+				Duplicate:      true,
+				DupOf:          existingID,
+				InstanceID:     instID,
+				RootCauseSig:   sig,
+				InstancesCount: count,
+			}, nil
+		}
+	}
 	payload, _ := json.Marshal(map[string]any{"vulnclass": in.VulnClass, "name": in.Name, "severity": in.Severity, "summary": in.Summary, "evidence": map[string]any{"by": in.Worker, "poc": in.Evidence}})
 	out := &RecordedFinding{}
 	if err := tx.QueryRow(`INSERT INTO exploration_nodes(exploration_id,kind,payload,priority,state,origin)
@@ -383,9 +432,15 @@ VALUES($1,'finding',$2,9,'confirmed',$3) RETURNING id`, in.ExplorationID, string
 		assets = []int64{}
 	}
 	raw, _ := json.Marshal(assets)
-	if err := tx.QueryRow(`INSERT INTO findings(task_id,node_id,vulnclass,name,severity,summary,evidence,worker,asset_ids)
-VALUES(NULLIF($1,0),$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`, in.TaskID, out.NodeID, in.VulnClass, in.Name, in.Severity, in.Summary, in.Evidence, in.Worker, string(raw)).Scan(&out.FindingID); err != nil {
+	if err := tx.QueryRow(`INSERT INTO findings(task_id,node_id,vulnclass,name,severity,summary,evidence,worker,asset_ids,
+root_cause,endpoint,param,root_cause_sig,family_key)
+VALUES(NULLIF($1,0),$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING id`,
+		in.TaskID, out.NodeID, in.VulnClass, in.Name, in.Severity, in.Summary, in.Evidence, in.Worker, string(raw),
+		in.RootCause, in.Endpoint, in.Param, sig, in.FamilyKey).Scan(&out.FindingID); err != nil {
 		return nil, err
+	}
+	if sig != "" {
+		out.RootCauseSig = sig
 	}
 	// Register the notification event in the same transaction, making finding persistence and
 	// notification enqueueing atomic on commit, without a post-commit window that loses the message.

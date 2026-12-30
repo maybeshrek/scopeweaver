@@ -235,6 +235,12 @@ func shouldFailover(ctx context.Context, err error) bool {
 	if ctx.Err() != nil || errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
 		return false
 	}
+	// Periodic quota exhaustion ("used up today's quota", "insufficient_quota")
+	// must fail over even when the provider wraps it in 400 or 403: another
+	// profile will work right away, while retrying this one cannot.
+	if isQuotaExhausted(err) {
+		return true
+	}
 	switch code := statusOf(err); {
 	case code == 0:
 		return true // no status → transport-level failure (reset / DNS / timeout)
@@ -248,10 +254,26 @@ func shouldFailover(ctx context.Context, err error) bool {
 	return false
 }
 
+// quotaExhaustedRe matches provider messages that mean a periodic quota is used
+// up (as opposed to a transient rate limit). Kept narrow on purpose: a plain
+// "rate limit" stays a retry, a quota signal fails over to the next profile.
+var quotaExhaustedRe = regexp.MustCompile(`(?i)(used up (today|your)|quota (is )?(exceeded|exhausted)|exceeded (your )?(current )?quota|insufficient_quota|credit balance is too low|billing hard limit|额度已?(用完|耗尽)|今日额度|quota_?exceeded)`)
+
+// isQuotaExhausted reports whether err carries a periodic-quota-exhausted signal.
+func isQuotaExhausted(err error) bool {
+	if err == nil {
+		return false
+	}
+	return quotaExhaustedRe.MatchString(err.Error())
+}
+
 // isHardFailure reports whether the failure is deterministic (the profile will
 // keep failing until a human fixes it) rather than transient. Hard failures open
 // the breaker on the first occurrence.
 func isHardFailure(err error) bool {
+	if isQuotaExhausted(err) {
+		return true // deterministic until the quota resets / user changes profile
+	}
 	switch statusOf(err) {
 	case 401, 402, 403, 404:
 		return true

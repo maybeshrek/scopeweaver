@@ -10,6 +10,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/cskwork/scopeweaver/guard"
 	"github.com/klauspost/compress/zstd"
 	"golang.org/x/text/encoding/simplifiedchinese"
 )
@@ -108,6 +109,20 @@ func zipEntryName(f *zip.File) string {
 		return dec
 	}
 	return f.Name
+}
+
+// checkSkillZipBomb inspects archive metadata (sizes from the central directory,
+// nothing is decompressed) and rejects ZIP bombs / nested archives.
+func checkSkillZipBomb(entries []skillZipEntry) error {
+	infos := make([]guard.ArchiveEntryInfo, 0, len(entries))
+	for _, e := range entries {
+		infos = append(infos, guard.ArchiveEntryInfo{
+			Name:             e.name,
+			CompressedSize:   e.f.CompressedSize64,
+			UncompressedSize: e.f.UncompressedSize64,
+		})
+	}
+	return guard.CheckArchiveStats(infos)
 }
 
 // checkSkillZipMethods rejects archives we cannot extract, naming the offending

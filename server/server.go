@@ -745,6 +745,15 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/task-templates", s.pgCreateTaskTemplate)
 	mux.HandleFunc("PATCH /api/task-templates/{id}", s.pgUpdateTaskTemplate)
 	mux.HandleFunc("DELETE /api/task-templates/{id}", s.pgDeleteTaskTemplate)
+	// Secrets vault (pentest fork): task-scoped encrypted credentials.
+	mux.HandleFunc("GET /api/settings/secret-key", s.getSecretKeyStatus)
+	mux.HandleFunc("POST /api/settings/secret-key", s.setSecretKey)
+	mux.HandleFunc("DELETE /api/settings/secret-key", s.clearSecretKey)
+	mux.HandleFunc("GET /api/tasks/{id}/secrets", s.taskSecretsList)
+	mux.HandleFunc("POST /api/tasks/{id}/secrets", s.taskSecretsCreate)
+	mux.HandleFunc("GET /api/tasks/{id}/secrets/audit", s.taskSecretsAudit)
+	mux.HandleFunc("POST /api/tasks/{id}/secrets/{sid}/reveal", s.taskSecretReveal)
+	mux.HandleFunc("DELETE /api/tasks/{id}/secrets/{sid}", s.taskSecretDelete)
 	mux.HandleFunc("GET /api/tasks/{id}", s.getTask)
 	mux.HandleFunc("PATCH /api/tasks/{id}", s.updateTaskMetadata)
 	mux.HandleFunc("PATCH /api/tasks/{id}/category", s.updateTaskCategory)
@@ -825,6 +834,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/exploration/findings/export", s.findingsExport)
 	s.registerFindingTraffic(mux)
 	mux.HandleFunc("GET /api/exploration/findings/{id}", s.getFinding)
+	mux.HandleFunc("GET /api/exploration/findings/{id}/waf-rule", s.findingWAFRule)
 	mux.HandleFunc("GET /api/exploration/findings/{id}/lineage", s.findingLineage)
 	mux.HandleFunc("POST /api/exploration/findings/{id}/deepen", s.deepenFinding)
 	mux.HandleFunc("GET /api/exploration/findings/{id}/retests", s.listFindingRetests)
@@ -853,6 +863,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("DELETE /api/traffic", s.deleteTraffic)
 	mux.HandleFunc("DELETE /api/traffic/hosts", s.deleteTrafficHosts)
 	mux.HandleFunc("DELETE /api/traffic/all", s.deleteAllTraffic)
+	mux.HandleFunc("GET /api/traffic/har", s.getTrafficHAR)
 	mux.HandleFunc("GET /api/traffic/exchange", s.getTrafficExchange)
 	mux.HandleFunc("GET /api/traffic/blob", s.getTrafficBlob)
 	mux.HandleFunc("GET /api/commands", s.pgListCommands)
@@ -3370,6 +3381,30 @@ func (s *Server) deleteAllTraffic(w http.ResponseWriter, r *http.Request) {
 
 // getTrafficExchange returns the full raw request/response of one exchange,
 // read on demand from the traffic tree (bodies are not in the paged list).
+
+// getTrafficHAR exports recorded exchanges as a HAR 1.2 document (optional ?host= filter).
+func (s *Server) getTrafficHAR(w http.ResponseWriter, r *http.Request) {
+	tr := s.m.Traffic()
+	if tr == nil {
+		writeErr(w, http.StatusNotFound, "traffic disabled")
+		return
+	}
+	host := traffic.NormalizeHARHost(r.URL.Query().Get("host"))
+	limit := atoiDefault(r.URL.Query().Get("limit"), 500)
+	doc, err := tr.ExportHAR(host, limit)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err)
+		return
+	}
+	name := "traffic.har"
+	if host != "" {
+		name = strings.ReplaceAll(host, ":", "_") + ".har"
+	}
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Content-Disposition", `attachment; filename="`+name+`"`)
+	writeJSON(w, http.StatusOK, doc)
+}
+
 func (s *Server) getTrafficExchange(w http.ResponseWriter, r *http.Request) {
 	tr := s.m.Traffic()
 	if tr == nil {

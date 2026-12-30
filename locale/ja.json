@@ -2028,5 +2028,14 @@
   "unknown OpenCode SDK event type": "不明な OpenCode SDK イベントタイプです",
   "unsupported OpenCode SDK bridge protocol, runtime version or capture-only capabilities": "この OpenCode SDK ブリッジプロトコル、ランタイムのバージョン、またはキャプチャ専用機能はサポートされていません",
   "unsupported OpenCode SDK content block": "サポートされていない OpenCode SDK のコンテンツブロックです",
-  "Retained for audit: output from the listed intents is withdrawn by the user; do not rely on that output or summaries containing it in further planning.": "監査用に保持された出力です。ユーザーは一覧のインテントの出力を撤回しました。今後の計画では、その出力やそれを含む要約を根拠にしないでください。"
+  "Retained for audit: output from the listed intents is withdrawn by the user; do not rely on that output or summaries containing it in further planning.": "監査用に保持された出力です。ユーザーは一覧のインテントの出力を撤回しました。今後の計画では、その出力やそれを含む要約を根拠にしないでください。",
+  "secret vault key is not configured; set one in system settings or SCOPEWEAVER_SECRET_KEY": "シークレットボックスの鍵が設定されていません。システム設定または SCOPEWEAVER_SECRET_KEY で設定してください",
+  "secret not found": "シークレットが見つかりません",
+  "secret value is required": "シークレット値が必要です",
+  "invalid secret kind": "無効なシークレット種別です",
+  "secret key is empty": "シークレット鍵が空です",
+  "secret key must be 32 bytes encoded as base64 or 64 hex characters": "シークレット鍵は 32 バイトを base64 または 64 桁の 16 進数でエンコードする必要があります",
+  "secret payload is corrupted": "シークレットのデータが破損しています",
+  "secret could not be decrypted with the current key": "現在の鍵ではシークレットを復号できません",
+  "merge requires two distinct finding ids": "マージには異なる 2 つの検出事項 ID が必要です"
 }
