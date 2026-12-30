@@ -2037,5 +2037,7 @@
   "secret key must be 32 bytes encoded as base64 or 64 hex characters": "シークレット鍵は 32 バイトを base64 または 64 桁の 16 進数でエンコードする必要があります",
   "secret payload is corrupted": "シークレットのデータが破損しています",
   "secret could not be decrypted with the current key": "現在の鍵ではシークレットを復号できません",
-  "merge requires two distinct finding ids": "マージには異なる 2 つの検出事項 ID が必要です"
+  "merge requires two distinct finding ids": "マージには異なる 2 つの検出事項 ID が必要です",
+  "task id is required": "タスク ID が必要です",
+  "pending scope request not found or already decided": "保留中のスコープ要求が見つからないか、すでに決定されています"
 }

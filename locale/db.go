@@ -62,6 +62,8 @@ func init() {
 	Register("secret payload is corrupted", "secret payload is corrupted", "비밀 데이터가 손상되었습니다")
 	Register("secret could not be decrypted with the current key", "secret could not be decrypted with the current key", "현재 키로 비밀을 복호화할 수 없습니다")
 	Register("merge requires two distinct finding ids", "merge requires two distinct finding ids", "병합하려면 서로 다른 두 개의 취약점 ID가 필요합니다")
+	Register("task id is required", "task id is required", "작업 ID가 필요합니다")
+	Register("pending scope request not found or already decided", "pending scope request not found or already decided", "대기 중인 범위 요청을 찾을 수 없거나 이미 결정되었습니다")
 	Register("Finding not found", "Finding not found", "취약점을 찾을 수 없습니다")
 	Register("Finding task does not match its exploration record", "Finding task does not match its exploration record", "취약점의 작업과 탐색 기록이 일치하지 않습니다")
 	Register("Flushing firewall rules (iptables -F / nft flush) is prohibited", "Flushing firewall rules (iptables -F / nft flush) is prohibited", "방화벽 규칙 초기화(iptables -F / nft flush)는 금지됩니다")

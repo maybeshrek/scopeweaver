@@ -447,6 +447,9 @@ func (t *ToolSet) addTaskScope() actool.CoreTool {
 			"kind":    str(locale.Text(t.language, "Single item: company/root_domain/subdomain/ip/cidr/icp/keyword")),
 			"value":   str(locale.Text(t.language, "Single item: company name/ID, domain, IP, CIDR, ICP, or keyword")),
 			"reason":  str(locale.Text(t.language, "Required auditable reason for adding scope")),
+			"evidence": str(locale.Text(t.language, "Optional: where the scope item came from (page link, file/line, command output)")),
+			"candidate": str(locale.Text(t.language, "Optional: description of the candidate asset (host:port / URL)")),
+			"port":      intp(locale.Text(t.language, "Optional explicit port of the candidate")),
 		}),
 		func(ctx context.Context, in json.RawMessage) (actool.Result, error) {
 			if t.as == nil {
@@ -463,16 +466,51 @@ func (t *ToolSet) addTaskScope() actool.CoreTool {
 				Entries    []scopeEntry `json:"entries"`
 				scopeEntry              // Single-item mode.
 				Reason     string       `json:"reason"`
+				Evidence   string       `json:"evidence"`
+				Candidate  string       `json:"candidate"`
+				Port       int          `json:"port"`
 			}
 			_ = json.Unmarshal(in, &a)
 			items := a.Entries
 			if len(items) == 0 {
 				items = []scopeEntry{a.scopeEntry}
 			}
+			auditOn := ScopeAuditEnabled != nil && ScopeAuditEnabled()
+			auditDB := t.as.DB()
 			var added []map[string]any
+			var pending []map[string]any
+			var rejected []map[string]any
 			errs := map[string]string{}
 			for i, e := range items {
-				ts, err := t.as.AddAgentScopeForLanguage(locale.FromContext(ctx), t.taskID, strings.TrimSpace(e.Kind), e.Value, a.Reason, "agent")
+				kind := strings.TrimSpace(e.Kind)
+				if auditOn {
+					req := ScopeAuditRequest{TaskID: t.taskID, Kind: kind, Value: e.Value, Reason: a.Reason, Evidence: a.Evidence, Candidate: a.Candidate, Port: a.Port, Source: "agent"}
+					res := AuditScopeRequest(ctx, req)
+					switch res.Verdict {
+					case ScopeVerdictApprove, ScopeVerdictApproveExact:
+						// approved by the auditor: fall through to the scope write
+					case ScopeVerdictReject:
+						row := map[string]any{"kind": kind, "value": e.Value, "verdict": res.Verdict, "reason": res.Reason}
+						if auditDB != nil {
+							if p, perr := auditDB.CreateScopePending(t.taskID, kind, e.Value, a.Reason, a.Evidence, a.Candidate, a.Port, "", 0, "rejected", string(res.Verdict), res.Reason); perr == nil && p != nil {
+								row["id"] = p.ID
+							}
+						}
+						rejected = append(rejected, row)
+						errs[strconv.Itoa(i)] = locale.Text(locale.FromContext(ctx), "scope rejected by audit: ") + res.Reason
+						continue
+					default: // ask_human — never added to scope/coverage until approved
+						row := map[string]any{"kind": kind, "value": e.Value, "verdict": res.Verdict, "reason": res.Reason}
+						if auditDB != nil {
+							if p, perr := auditDB.CreateScopePending(t.taskID, kind, e.Value, a.Reason, a.Evidence, a.Candidate, a.Port, "", 0, "pending", string(res.Verdict), res.Reason); perr == nil && p != nil {
+								row["id"] = p.ID
+							}
+						}
+						pending = append(pending, row)
+						continue
+					}
+				}
+				ts, err := t.as.AddAgentScopeForLanguage(locale.FromContext(ctx), t.taskID, kind, e.Value, a.Reason, "agent")
 				if err != nil {
 					errs[strconv.Itoa(i)] = err.Error()
 					continue
@@ -480,6 +518,13 @@ func (t *ToolSet) addTaskScope() actool.CoreTool {
 				added = append(added, map[string]any{"kind": ts.Kind, "domain": ts.Domain, "net": ts.Net, "value": ts.Value, "company_id": ts.CompanyID})
 			}
 			out := map[string]any{"added": added}
+			if len(pending) > 0 {
+				out["pending"] = pending
+				out["pending_note"] = locale.Text(locale.FromContext(ctx), "Pending scope requests are NOT part of the task scope or coverage until a human approves them on the Scope audit page.")
+			}
+			if len(rejected) > 0 {
+				out["rejected"] = rejected
+			}
 			if len(errs) > 0 {
 				out["errors"] = errs
 			}

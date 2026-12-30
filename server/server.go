@@ -286,6 +286,7 @@ func newServer(ctx context.Context, m *Manager, skillDir string, dataDir string,
 	s.backgroundWG.Go(s.reconcileConcurrency)
 	s.startTaskArchiveWorker()
 	s.wireInterceptReviewer() // LLM fallback approval judges commands that match no interception rule.
+	s.wireScopeAudit() // scope-expansion audit (approve/approve_exact/reject/ask_human).
 	if m.pg != nil {
 		m.startScheduler(s) // Register ownership before launch, after recovery and task restoration.
 	}
@@ -749,6 +750,10 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/settings/secret-key", s.getSecretKeyStatus)
 	mux.HandleFunc("POST /api/settings/secret-key", s.setSecretKey)
 	mux.HandleFunc("DELETE /api/settings/secret-key", s.clearSecretKey)
+	mux.HandleFunc("GET /api/settings/scope-audit", s.getScopeAuditSettings)
+	mux.HandleFunc("PUT /api/settings/scope-audit", s.setScopeAuditSettings)
+	mux.HandleFunc("GET /api/tasks/{id}/scope-pending", s.taskScopePendingList)
+	mux.HandleFunc("POST /api/tasks/{id}/scope-pending/{pid}/decide", s.taskScopePendingDecide)
 	mux.HandleFunc("GET /api/tasks/{id}/secrets", s.taskSecretsList)
 	mux.HandleFunc("POST /api/tasks/{id}/secrets", s.taskSecretsCreate)
 	mux.HandleFunc("GET /api/tasks/{id}/secrets/audit", s.taskSecretsAudit)

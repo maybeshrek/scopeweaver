@@ -35,6 +35,8 @@ type Guard struct {
 	attrib      map[string]int // failure attribution counts (Observer / G5)
 	reg         *hook.Registry
 	interceptor *intercept.Interceptor // optional; nil disables user-configured rules
+	policyCache *policySet             // compiled policy packs (guard_policy_packs)
+	policyKey   string                 // enabled pack list the cache was built for
 }
 
 // New creates a Guard without user-configured intercept rules (used for pentest
@@ -56,6 +58,14 @@ func newGuard(ic *intercept.Interceptor) *Guard {
 func (g *Guard) Hooks() *hook.Registry { return g.reg }
 
 func (g *Guard) preToolUse(ctx context.Context, ev hook.Event) hook.Result {
+	// Policy domain packs (guard_policy_packs) are evaluated first: a matching
+	// rule blocks the call before any intercept rule / LLM judge runs.
+	if ps := g.policySetFor(); ps != nil {
+		if action, ruleID, msg := ps.Check(ev.ToolName, ev.Input); action == "deny" {
+			g.record(ev.ToolName, "block", "policy:"+ruleID, "")
+			return g.block(ev.ToolName, systemBlockMessage(msg), "")
+		}
+	}
 	// Extract the shell-command surface for the audit log: Bash + the interactive-shell
 	// tools (shell_open's command, shell_send's text). Destructive/exfil gating is no
 	// longer hard-coded here — it now lives in the DB intercept rules, evaluated by

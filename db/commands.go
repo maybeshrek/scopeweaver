@@ -203,6 +203,9 @@ func (d *DB) EnsureLLMRecordsTable() error {
 	if _, err := tx.Exec(llmRecordsMigrate); err != nil {
 		return err
 	}
+	// Best-effort LZ4 TOAST compression for the large payload columns (PG 14+);
+	// an older server or a build without lz4 simply keeps the default.
+	_, _ = tx.Exec(llmRecordsCompressSQL)
 	return tx.Commit()
 }
 

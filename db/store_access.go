@@ -8,3 +8,11 @@ func (s *ExplorationStore) DB() *DB {
 	}
 	return s.db
 }
+
+// DB returns the underlying database handle for an asset store (nil-safe).
+func (s *AssetStore) DB() *DB {
+	if s == nil {
+		return nil
+	}
+	return s.db
+}

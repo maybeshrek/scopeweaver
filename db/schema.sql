@@ -1602,3 +1602,30 @@ CREATE TABLE IF NOT EXISTS finding_instances (
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_finding_instances_finding ON finding_instances(finding_id, id DESC);
+
+-- =====================================================================
+-- Pentest fork: scope-expansion audit queue (#11/#12 from the fork survey).
+-- When scope_expansion_audit is enabled, agent-requested task scope additions
+-- are first evaluated (LLM or deterministic) into one of four verdicts:
+-- approve / approve_exact / reject / ask_human. ask_human requests land here
+-- as pending and are NOT part of the task scope until a human approves them.
+-- =====================================================================
+CREATE TABLE IF NOT EXISTS scope_pending (
+    id             BIGSERIAL PRIMARY KEY,
+    task_id        BIGINT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+    kind           TEXT NOT NULL,
+    value          TEXT NOT NULL,
+    reason         TEXT NOT NULL DEFAULT '',
+    evidence       TEXT NOT NULL DEFAULT '',
+    candidate      TEXT NOT NULL DEFAULT '',
+    port           INTEGER,
+    artifact_id    TEXT NOT NULL DEFAULT '',
+    intent_id      BIGINT,
+    status         TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected')),
+    verdict        TEXT NOT NULL DEFAULT '',
+    verdict_reason TEXT NOT NULL DEFAULT '',
+    decided_by     TEXT NOT NULL DEFAULT '',
+    decided_at     TIMESTAMPTZ,
+    created_at     TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_scope_pending_task ON scope_pending(task_id, status, id DESC);

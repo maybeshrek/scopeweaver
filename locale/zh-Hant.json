@@ -2037,5 +2037,7 @@
   "secret key must be 32 bytes encoded as base64 or 64 hex characters": "密鑰必須為 32 位元組，使用 base64 或 64 位十六進位編碼",
   "secret payload is corrupted": "密鑰資料已損壞",
   "secret could not be decrypted with the current key": "無法使用目前密鑰解密密鑰",
-  "merge requires two distinct finding ids": "合併需要兩個不同的漏洞 ID"
+  "merge requires two distinct finding ids": "合併需要兩個不同的漏洞 ID",
+  "task id is required": "需要任務 ID",
+  "pending scope request not found or already decided": "待處理的範圍請求不存在或已被決定"
 }

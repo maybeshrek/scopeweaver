@@ -2037,5 +2037,7 @@
   "secret key must be 32 bytes encoded as base64 or 64 hex characters": "la clave del secreto debe tener 32 bytes codificados en base64 o 64 caracteres hexadecimales",
   "secret payload is corrupted": "los datos del secreto están corruptos",
   "secret could not be decrypted with the current key": "no se pudo descifrar el secreto con la clave actual",
-  "merge requires two distinct finding ids": "la fusión requiere dos ID de hallazgo distintos"
+  "merge requires two distinct finding ids": "la fusión requiere dos ID de hallazgo distintos",
+  "task id is required": "se requiere el id de la tarea",
+  "pending scope request not found or already decided": "la solicitud de alcance pendiente no existe o ya fue decidida"
 }
