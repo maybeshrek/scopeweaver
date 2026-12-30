@@ -9,6 +9,7 @@ import (
 	"github.com/cskwork/scopeweaver/locale"
 	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -22,6 +23,38 @@ import (
 // finding is created: a finding_instances row records the new location
 // (host/endpoint/param/note) and the tool returns duplicate=true, dup_of,
 // instance_id. force_new=true overrides.
+
+// SettingFindingFamilyQuota enables the soft quota on findings per family_key
+// (0 = disabled). Stored in the settings KV table as a decimal integer.
+const SettingFindingFamilyQuota = "finding_family_quota"
+
+// checkFindingFamilyQuotaTx enforces the soft family quota inside the finding
+// transaction: when family_key is set and the number of active (non-terminal,
+// non-duplicate) findings with the same family_key reaches the quota, the new
+// finding is refused unless override_reason is supplied.
+func checkFindingFamilyQuotaTx(tx *sql.Tx, taskID int64, familyKey string) error {
+	if taskID <= 0 || strings.TrimSpace(familyKey) == "" {
+		return nil
+	}
+	var raw string
+	if err := tx.QueryRow(`SELECT value FROM settings WHERE key=$1`, SettingFindingFamilyQuota).Scan(&raw); err != nil {
+		return nil // unset or read failure → quota disabled
+	}
+	quota, err := strconv.Atoi(strings.TrimSpace(raw))
+	if err != nil || quota <= 0 {
+		return nil
+	}
+	var count int
+	var ids string
+	if err := tx.QueryRow(`SELECT count(*), COALESCE(string_agg(id::text, ',' ORDER BY id), '') FROM findings
+WHERE task_id=$1 AND family_key=$2 AND status NOT IN ('duplicate','fixed','false_positive','ignored','resolved')`, taskID, familyKey).Scan(&count, &ids); err != nil {
+		return err
+	}
+	if count >= quota {
+		return locale.Errorf("finding family %q already has %d active finding(s) (ids: %s), quota is %d; pass override_reason to add another", familyKey, count, ids, quota)
+	}
+	return nil
+}
 
 var (
 	findingDynamicSeg = regexp.MustCompile(`^(\d+|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|[0-9a-fA-F]{16,})$`)

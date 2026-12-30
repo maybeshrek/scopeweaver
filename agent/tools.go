@@ -1301,6 +1301,7 @@ func (t *ToolSet) addFinding() actool.CoreTool {
 		"kind_tag": str(locale.Text(t.language, "Optional kind tag, e.g. reflected / stored / blind / auth-bypass.")),
 		"host": str(locale.Text(t.language, "Optional host for the duplicate instance record (defaults to the endpoint host).")),
 		"family_key": str(locale.Text(t.language, "Optional vulnerability family key (soft quota/dedupe grouping).")),
+		"override_reason": str(locale.Text(t.language, "Optional: bypass the finding-family soft quota for this call and record why.")),
 		"force_new": map[string]any{"type": "boolean", "description": locale.Text(t.language, "Set true to create a new finding even if the same root-cause signature already exists in this task.")},
 		"traffic_refs": map[string]any{"type": "array", "description": locale.Text(t.language, "Optional: for HTTP/HTTPS, search and verify each request/response supports the finding before supplying actual IDs in reproduction order. For TCP/non-HTTP, absent capture, or no exact match, omit or pass []; reporting remains allowed. Explain the absence and supply other verifiable evidence. Never guess IDs, infer association from domain/time alone, or repeat probes merely for capture. Roles: baseline normal control, proof vulnerability evidence, verification additional validation, supporting supplementary evidence."),
 			"items": obj(map[string]any{"traffic_id": str(locale.Text(t.language, "Actual traffic ID returned by traffic_search")), "role": map[string]any{"type": "string", "enum": []string{"baseline", "proof", "verification", "supporting"}}, "note": str(locale.Text(t.language, "How this traffic supports the finding"))}, "traffic_id")},
@@ -1313,6 +1314,7 @@ func (t *ToolSet) addFinding() actool.CoreTool {
 			EvidenceHintID                               json.RawMessage   `json:"evidence_hint_id"`
 			RootCause, Endpoint, Param, KindTag, Host    string
 			FamilyKey                                    string `json:"family_key"`
+			OverrideReason                               string `json:"override_reason"`
 			ForceNew                                     bool   `json:"force_new"`
 		}
 		if err := json.Unmarshal(in, &a); err != nil {
@@ -1337,7 +1339,7 @@ func (t *ToolSet) addFinding() actool.CoreTool {
 			return actool.Errorf(locale.ErrorMessage(locale.FromContext(ctx), err)), nil
 		}
 		input := db.RecordFindingInput{TaskID: t.taskID, ExplorationID: t.ts.ID(), IntentID: pid(a.IntentID), VulnClass: a.VulnClass, Name: a.Name, Severity: a.Severity, Summary: a.Summary, Evidence: a.Evidence, Worker: t.worker, AssetIDs: pidList(a.AssetIDs),
-			RootCause: a.RootCause, Endpoint: a.Endpoint, Param: a.Param, KindTag: a.KindTag, Host: a.Host, FamilyKey: a.FamilyKey, ForceNew: a.ForceNew}
+			RootCause: a.RootCause, Endpoint: a.Endpoint, Param: a.Param, KindTag: a.KindTag, Host: a.Host, FamilyKey: a.FamilyKey, ForceNew: a.ForceNew, OverrideReason: a.OverrideReason}
 		var recorded *db.RecordedFinding
 		if t.findingRecorder != nil {
 			recorded, err = t.findingRecorder.Record(ctx, input, refs)
@@ -2140,5 +2142,7 @@ func (t *ToolSet) PlannerTools() []actool.CoreTool {
 		t.listUntestedAssets(),
 		// Secrets vault: store/list masked metadata and use with server-side substitution.
 		t.StoreSecretTool(), t.ListSecretsTool(), t.UseSecretTool(),
+		// Out-of-band interaction callbacks.
+		t.OASTCreateTool(), t.OASTPollTool(),
 	}
 }

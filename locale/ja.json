@@ -2039,5 +2039,11 @@
   "secret could not be decrypted with the current key": "現在の鍵ではシークレットを復号できません",
   "merge requires two distinct finding ids": "マージには異なる 2 つの検出事項 ID が必要です",
   "task id is required": "タスク ID が必要です",
-  "pending scope request not found or already decided": "保留中のスコープ要求が見つからないか、すでに決定されています"
+  "pending scope request not found or already decided": "保留中のスコープ要求が見つからないか、すでに決定されています",
+  "finding family %q already has %d active finding(s) (ids: %s), quota is %d; pass override_reason to add another": "検出事項ファミリ %q には既に %d 件の有効な検出事項があります (IDs: %s)、割当は %d です。追加するには override_reason を渡してください",
+  "unknown OAST token": "不明な OAST トークンです",
+  "invalid task window": "無効なタスクウィンドウです",
+  "day_start_min/day_end_min must be within 0..1439": "day_start_min/day_end_min は 0..1439 の範囲である必要があります",
+  "end_at must be after start_at": "end_at は start_at より後である必要があります",
+  "weekdays must be 0 (Sunday) .. 6 (Saturday)": "weekdays は 0（日曜）.. 6（土曜）である必要があります"
 }

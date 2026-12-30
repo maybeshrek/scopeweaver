@@ -747,11 +747,21 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("PATCH /api/task-templates/{id}", s.pgUpdateTaskTemplate)
 	mux.HandleFunc("DELETE /api/task-templates/{id}", s.pgDeleteTaskTemplate)
 	// Secrets vault (pentest fork): task-scoped encrypted credentials.
+	mux.HandleFunc("GET /api/settings/security", s.getSecuritySettings)
+	mux.HandleFunc("PUT /api/settings/security", s.setSecuritySettings)
 	mux.HandleFunc("GET /api/settings/secret-key", s.getSecretKeyStatus)
 	mux.HandleFunc("POST /api/settings/secret-key", s.setSecretKey)
 	mux.HandleFunc("DELETE /api/settings/secret-key", s.clearSecretKey)
 	mux.HandleFunc("GET /api/settings/scope-audit", s.getScopeAuditSettings)
 	mux.HandleFunc("PUT /api/settings/scope-audit", s.setScopeAuditSettings)
+	mux.HandleFunc("GET /api/tasks/{id}/window", s.taskWindowGet)
+	mux.HandleFunc("PUT /api/tasks/{id}/window", s.taskWindowSet)
+	mux.HandleFunc("DELETE /api/tasks/{id}/window", s.taskWindowDelete)
+	mux.HandleFunc("GET /api/tasks/{id}/priority", s.taskPriorityGet)
+	mux.HandleFunc("PUT /api/tasks/{id}/priority", s.taskPrioritySet)
+	mux.HandleFunc("GET /api/tasks/{id}/oast", s.oastTaskView)
+	mux.HandleFunc("POST /api/tasks/{id}/oast/tokens", s.oastTokenCreate)
+	mux.HandleFunc("DELETE /api/tasks/{id}/oast/tokens/{token}", s.oastTokenDelete)
 	mux.HandleFunc("GET /api/tasks/{id}/scope-pending", s.taskScopePendingList)
 	mux.HandleFunc("POST /api/tasks/{id}/scope-pending/{pid}/decide", s.taskScopePendingDecide)
 	mux.HandleFunc("GET /api/tasks/{id}/secrets", s.taskSecretsList)
@@ -1023,13 +1033,18 @@ func (s *Server) Handler() http.Handler {
 	api := withLocale(cors(s.requireAuth(mux)))
 	root := http.NewServeMux()
 	root.Handle("/api/", api)
+	root.Handle("/oast/", http.HandlerFunc(s.oastPublicHit))
 	root.Handle("/", s.webuiHandler())
-	return s.trackHTTP(root)
+	return s.entranceGate(s.trackHTTP(root))
 }
 
 // --- handlers ---
 
 func (s *Server) health(w http.ResponseWriter, r *http.Request) {
+	if s.healthHidden(r) {
+		writeJSON(w, 200, map[string]any{"ok": true})
+		return
+	}
 	writeJSON(w, 200, map[string]any{"ok": true, "service": "scopeweaver", "version": BuildVersion})
 }
 

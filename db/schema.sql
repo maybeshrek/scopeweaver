@@ -1629,3 +1629,47 @@ CREATE TABLE IF NOT EXISTS scope_pending (
     created_at     TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_scope_pending_task ON scope_pending(task_id, status, id DESC);
+
+-- =====================================================================
+-- Pentest fork batch 3: priority queue, execution windows, OAST callbacks.
+-- =====================================================================
+CREATE TABLE IF NOT EXISTS task_priorities (
+    task_id    BIGINT PRIMARY KEY REFERENCES tasks(id) ON DELETE CASCADE,
+    priority   INTEGER NOT NULL DEFAULT 0,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS task_windows (
+    task_id        BIGINT PRIMARY KEY REFERENCES tasks(id) ON DELETE CASCADE,
+    enabled        BOOLEAN NOT NULL DEFAULT true,
+    start_at       TIMESTAMPTZ,
+    end_at         TIMESTAMPTZ,
+    weekdays       INTEGER[] NOT NULL DEFAULT '{}',
+    day_start_min  INTEGER NOT NULL DEFAULT 0,
+    day_end_min    INTEGER NOT NULL DEFAULT 0,
+    paused_by_window BOOLEAN NOT NULL DEFAULT false,
+    updated_at     TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS oast_tokens (
+    token      TEXT PRIMARY KEY,
+    task_id    BIGINT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+    label      TEXT NOT NULL DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_oast_tokens_task ON oast_tokens(task_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS oast_events (
+    id          BIGSERIAL PRIMARY KEY,
+    token       TEXT NOT NULL,
+    task_id     BIGINT REFERENCES tasks(id) ON DELETE CASCADE,
+    method      TEXT NOT NULL DEFAULT '',
+    path        TEXT NOT NULL DEFAULT '',
+    query       TEXT NOT NULL DEFAULT '',
+    headers     JSONB NOT NULL DEFAULT '{}',
+    body        TEXT NOT NULL DEFAULT '',
+    remote_addr TEXT NOT NULL DEFAULT '',
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_oast_events_task ON oast_events(task_id, id DESC);
+CREATE INDEX IF NOT EXISTS idx_oast_events_token ON oast_events(token, id DESC);

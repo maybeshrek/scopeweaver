@@ -92,6 +92,12 @@ func packByName(name string) (PolicyPack, bool) {
 	return PolicyPack{}, false
 }
 
+// ValidPolicyPackName reports whether name is a known built-in policy pack.
+func ValidPolicyPackName(name string) bool {
+	_, ok := packByName(strings.TrimSpace(name))
+	return ok
+}
+
 // CompilePolicyPacks compiles the named built-in packs into an evaluation set.
 func CompilePolicyPacks(names []string) (*policySet, error) {
 	ps := &policySet{}

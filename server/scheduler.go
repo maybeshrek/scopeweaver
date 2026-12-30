@@ -180,6 +180,7 @@ func (sc *Scheduler) init(ctx context.Context) {
 }
 
 func (sc *Scheduler) step() {
+	sc.applyTaskWindows() // Pause/resume tasks according to their execution windows (#43).
 	triggers, err := sc.pg.ListEnabledTriggers()
 	if err != nil {
 		return

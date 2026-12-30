@@ -709,6 +709,8 @@ func (t *ToolSet) WorkerTools() []actool.CoreTool {
 		// Secrets vault: encrypted, task-scoped credentials; {{secret}} is substituted
 		// server-side by use_secret so plaintext never enters context.
 		t.StoreSecretTool(), t.ListSecretsTool(), t.UseSecretTool(),
+		// Out-of-band interaction callbacks: allocate tokens and read hits.
+		t.OASTCreateTool(), t.OASTPollTool(),
 		// Keep list_facts/list_companies/list_worker_traces with planner/main: workers
 		// execute and record one intent, while broader context review belongs to planning.
 	}

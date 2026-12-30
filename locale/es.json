@@ -2039,5 +2039,11 @@
   "secret could not be decrypted with the current key": "no se pudo descifrar el secreto con la clave actual",
   "merge requires two distinct finding ids": "la fusión requiere dos ID de hallazgo distintos",
   "task id is required": "se requiere el id de la tarea",
-  "pending scope request not found or already decided": "la solicitud de alcance pendiente no existe o ya fue decidida"
+  "pending scope request not found or already decided": "la solicitud de alcance pendiente no existe o ya fue decidida",
+  "finding family %q already has %d active finding(s) (ids: %s), quota is %d; pass override_reason to add another": "la familia de hallazgos %q ya tiene %d hallazgo(s) activo(s) (ids: %s), la cuota es %d; pase override_reason para añadir otro",
+  "unknown OAST token": "token OAST desconocido",
+  "invalid task window": "ventana de tarea no válida",
+  "day_start_min/day_end_min must be within 0..1439": "day_start_min/day_end_min deben estar entre 0 y 1439",
+  "end_at must be after start_at": "end_at debe ser posterior a start_at",
+  "weekdays must be 0 (Sunday) .. 6 (Saturday)": "weekdays deben ser 0 (domingo) .. 6 (sábado)"
 }

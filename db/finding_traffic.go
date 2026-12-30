@@ -339,6 +339,8 @@ type RecordFindingInput struct {
 	FamilyKey string
 	// ForceNew bypasses the duplicate check for this call.
 	ForceNew bool
+	// OverrideReason bypasses the finding family soft quota for this call.
+	OverrideReason string
 }
 
 type RecordedFinding struct {
@@ -409,6 +411,11 @@ func RecordFindingTx(ctx context.Context, tx *sql.Tx, in RecordFindingInput, pre
 				RootCauseSig:   sig,
 				InstancesCount: count,
 			}, nil
+		}
+	}
+	if strings.TrimSpace(in.OverrideReason) == "" {
+		if err := checkFindingFamilyQuotaTx(tx, in.TaskID, in.FamilyKey); err != nil {
+			return nil, err
 		}
 	}
 	payload, _ := json.Marshal(map[string]any{"vulnclass": in.VulnClass, "name": in.Name, "severity": in.Severity, "summary": in.Summary, "evidence": map[string]any{"by": in.Worker, "poc": in.Evidence}})

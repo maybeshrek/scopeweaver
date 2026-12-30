@@ -297,7 +297,22 @@ func (s *Server) reconcileConcurrency() {
 			queued = append(queued, queuedTask{task: task, lifecycle: lifecycle})
 		}
 	}
+	priorities, _ := s.m.pg.ListTaskPriorities()
+	priorityOf := func(t *Task) int {
+		if t == nil {
+			return 0
+		}
+		id, err := strconv.ParseInt(t.ID, 10, 64)
+		if err != nil {
+			return 0
+		}
+		return priorities[id]
+	}
 	sort.SliceStable(queued, func(i, j int) bool {
+		// Higher queue priority is admitted first; ties keep FIFO (queued_at, id).
+		if pi, pj := priorityOf(queued[i].task), priorityOf(queued[j].task); pi != pj {
+			return pi > pj
+		}
 		left, right := queued[i].lifecycle.QueuedAt, queued[j].lifecycle.QueuedAt
 		if left == 0 {
 			left = queued[i].task.CreatedAt * int64(1e9)

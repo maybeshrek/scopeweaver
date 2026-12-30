@@ -1987,5 +1987,11 @@
   "secret could not be decrypted with the current key": "无法使用当前密钥解密密钥",
   "merge requires two distinct finding ids": "合并需要两个不同的漏洞 ID",
   "task id is required": "需要任务 ID",
-  "pending scope request not found or already decided": "待处理的范围请求不存在或已被决定"
+  "pending scope request not found or already decided": "待处理的范围请求不存在或已被决定",
+  "finding family %q already has %d active finding(s) (ids: %s), quota is %d; pass override_reason to add another": "漏洞族 %q 已有 %d 条活跃漏洞（ID: %s），配额为 %d；请传入 override_reason 以添加更多",
+  "unknown OAST token": "未知的 OAST 令牌",
+  "invalid task window": "无效的任务窗口",
+  "day_start_min/day_end_min must be within 0..1439": "day_start_min/day_end_min 必须在 0..1439 之间",
+  "end_at must be after start_at": "end_at 必须晚于 start_at",
+  "weekdays must be 0 (Sunday) .. 6 (Saturday)": "weekdays 必须为 0（周日）.. 6（周六）"
 }
